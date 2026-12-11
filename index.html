@@ -77,6 +77,21 @@ footer small{display:block;margin-top:.5rem;font-size:.62rem;letter-spacing:.14e
 @keyframes fall{to{transform:translateY(112vh) rotate(720deg)}}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){.bob,.badge,.face.jump .bob,.face.pop .bob{animation:none}.btn,.bob{transition:none}}
+
+/* Post-it com as regras das sacolinhas */
+.rules{position:relative;margin:2.2rem .15rem 0;padding:1.65rem 1.15rem 1.35rem;background:#fff3a8;color:var(--ink);transform:rotate(.8deg);box-shadow:5px 6px 0 rgba(20,16,20,.8);font:500 .91rem/1.48 system-ui,sans-serif}
+.rules:before{content:"";position:absolute;top:-.65rem;left:50%;width:7rem;height:1.5rem;margin-left:-3.5rem;background:rgba(255,255,255,.55);transform:rotate(-2deg)}
+.rules h2{margin:0 0 .25rem;text-align:center;font:2rem/1.05 "Caveat Brush",cursive;color:#b51c68}
+.rules .intro{text-align:center;margin:0 0 1rem;font-weight:800}
+.rules ol{list-style:none;padding:0;margin:0;counter-reset:regra}
+.rules li{margin:.8rem 0 0;padding-top:.65rem;border-top:1px dashed rgba(20,16,20,.3)}
+.rules li:first-child{margin-top:0}
+.rules li h3{display:inline;margin:0;font:800 .94rem/1.4 system-ui,sans-serif;color:#9b174f}
+.rules li h3:before{counter-increment:regra;content:counter(regra,decimal-leading-zero) ". "}
+.rules li p{display:inline;margin:0}
+.rules .closing{margin:1rem 0 0;text-align:center;font:1.35rem/1.15 "Caveat Brush",cursive;color:#9b174f}
+@media(min-width:600px){.rules{padding:1.8rem 1.6rem}.rules li{margin-top:.95rem}}
+
 </style>
 </head>
 <body>
@@ -125,6 +140,23 @@ footer small{display:block;margin-top:.5rem;font-size:.62rem;letter-spacing:.14e
       <h2>Sorteio encerrado</h2>
       <p class="big">Todas as 10 categorias já foram sorteadas. Se você já participou, digite exatamente o mesmo nome para rever o seu resultado.</p>
       <button class="btn" type="button" data-voltar>Voltar ao início</button>
+    </section>
+
+
+    <section class="rules" id="regras" aria-labelledby="titulo-regras">
+      <h2 id="titulo-regras">🎁 Regras das Sacolinhas</h2>
+      <p class="intro">Uma categoria, seis sacolinhas e muitas surpresas!</p>
+      <ol>
+        <li><h3>O sorteio</h3><p>Cada amiga deverá acessar o site e sortear sua categoria. O sorteio será realizado apenas uma vez por participante, sem repetição de categorias.</p></li>
+        <li><h3>Quantidade</h3><p>Cada participante deverá preparar 6 sacolinhas, seguindo a categoria sorteada.</p></li>
+        <li><h3>Valor</h3><p>Valor mínimo por sacolinha: <strong>R$ 25,00</strong>. Investimento mínimo por participante: <strong>R$ 150,00</strong>. Não existe limite máximo de valor. Cada participante poderá escolher presentes de maior valor, caso deseje, desde que respeite o mínimo estabelecido de R$ 25,00 por sacolinha. A sacolinha poderá conter um único presente ou vários produtos que, juntos, atinjam o valor mínimo.</p></li>
+        <li><h3>Igualdade dos presentes</h3><p>Todas as sacolinhas preparadas pela mesma participante deverão conter presentes equivalentes, podendo variar cores, fragrâncias, estampas ou modelos.</p></li>
+        <li><h3>Liberdade e criatividade</h3><p>As sugestões de presentes disponíveis no site são apenas inspirações. Cada amiga terá liberdade para escolher os produtos, desde que estejam relacionados à categoria sorteada. Vale personalizar a embalagem, incluir recadinhos e caprichar nos detalhes!</p></li>
+        <li><h3>Surpresa</h3><p>Os presentes deverão permanecer em segredo até o dia da confraternização. Nada de spoilers no grupo!</p></li>
+        <li><h3>A entrega</h3><p>Cada amiga terá seu momento especial para apresentar e distribuir suas sacolinhas. Vamos registrar a abertura dos presentes e as reações de todas!</p></li>
+        <li><h3>O mais importante</h3><p>Presentear com um valor acima do mínimo é uma escolha pessoal, e não uma obrigação. Não é uma competição de quem gastou mais! O objetivo é presentear com carinho, nos divertir e colecionar mais uma história juntas.</p></li>
+      </ol>
+      <p class="closing">Capriche no carinho, abuse da criatividade e prepare-se para as surpresas! 💗</p>
     </section>
 
     <footer>
