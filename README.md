@@ -3,9 +3,24 @@
 Página web do sorteio das sacolinhas.
 
 ## Publicação
+
 O arquivo principal é `index.html`. O workflow em `.github/workflows/pages.yml` publica o site no GitHub Pages quando o Pages estiver configurado para usar GitHub Actions.
 
-## Configuração antes do sorteio oficial
-O código recebido ainda está com dez categorias de exemplo (Categoria 1 a Categoria 10) e sem credenciais do Supabase. No estado atual, funciona em modo de teste, guardando os sorteios apenas no navegador utilizado. Isso não sincroniza participantes entre aparelhos e não garante um sorteio único compartilhado.
+## Categorias
 
-Para um sorteio oficial entre várias pessoas, é necessário definir os nomes e sugestões reais das dez categorias e configurar o projeto Supabase com a função `sortear_categoria` e as políticas adequadas de acesso.
+O sorteio usa as dez categorias e sugestões de presentes definidas em `index.html`.
+
+## Ativar o sorteio oficial compartilhado
+
+**O sorteio oficial permanece bloqueado até a configuração do Supabase.** Isso evita que participantes façam sorteios independentes em seus próprios aparelhos e recebam categorias repetidas.
+
+1. Crie ou selecione um projeto no [Supabase](https://supabase.com/).
+2. No painel do projeto, abra o **SQL Editor**.
+3. Copie e execute todo o conteúdo de [`supabase/setup.sql`](supabase/setup.sql).
+4. Em **Project Settings → API**, copie a **Project URL** e a chave pública **anon/publishable**.
+5. Insira esses dois valores nas constantes `SUPABASE_URL` e `SUPABASE_KEY`, no início do bloco de configuração do `index.html`.
+6. Salve e publique a alteração no GitHub.
+
+A função `sortear_categoria` usa bloqueio transacional e restrição única no banco para que duas requisições simultâneas não recebam a mesma categoria. O mesmo nome normalizado recupera o resultado já atribuído. Quando as dez categorias forem usadas, a função informa que o sorteio acabou.
+
+**Segurança:** use somente a chave pública anon/publishable no navegador. Nunca coloque a chave `service_role` no HTML ou em arquivos públicos.
