@@ -145,16 +145,25 @@ const SUPABASE_KEY = "";   // chave anon/publishable (nunca a service_role)
 // Troque pelas 10 categorias reais. O id precisa ser o que a função
 // sortear_categoria devolve no campo "categoria".
 const CATEGORIAS = {
-  cat1:  { emoji: "🌸", nome: "Categoria 1",  sugestoes: "Edite as sugestões aqui" },
-  cat2:  { emoji: "🍫", nome: "Categoria 2",  sugestoes: "Edite as sugestões aqui" },
-  cat3:  { emoji: "🧴", nome: "Categoria 3",  sugestoes: "Edite as sugestões aqui" },
-  cat4:  { emoji: "🕯️", nome: "Categoria 4",  sugestoes: "Edite as sugestões aqui" },
-  cat5:  { emoji: "📚", nome: "Categoria 5",  sugestoes: "Edite as sugestões aqui" },
-  cat6:  { emoji: "🧁", nome: "Categoria 6",  sugestoes: "Edite as sugestões aqui" },
-  cat7:  { emoji: "🌿", nome: "Categoria 7",  sugestoes: "Edite as sugestões aqui" },
-  cat8:  { emoji: "💄", nome: "Categoria 8",  sugestoes: "Edite as sugestões aqui" },
-  cat9:  { emoji: "☕", nome: "Categoria 9",  sugestoes: "Edite as sugestões aqui" },
-  cat10: { emoji: "✨", nome: "Categoria 10", sugestoes: "Edite as sugestões aqui" }
+  cat1:  { emoji: "🕯️", nome: "Aroma", sugestoes: "Vela aromática, home spray, sabonete perfumado" },
+  cat2:  { emoji: "💄", nome: "Beleza", sugestoes: "Gloss, máscara facial, hidratante" },
+  cat3:  { emoji: "👜", nome: "Utilidade", sugestoes: "Necessaire, organizador, copo térmico" },
+  cat4:  { emoji: "🏃", nome: "Fitness", sugestoes: "Meia esportiva, faixa elástica, toalhinha" },
+  cat5:  { emoji: "💍", nome: "Acessórios", sugestoes: "Brincos, pulseira, presilha de cabelo" },
+  cat6:  { emoji: "🏺", nome: "Decoração", sugestoes: "Vasinho, porta-joias, porta-retrato" },
+  cat7:  { emoji: "🍫", nome: "Delícias", sugestoes: "Chocolate, brownie, doces artesanais" },
+  cat8:  { emoji: "🧖", nome: "Autocuidado", sugestoes: "Máscara de dormir, escalda-pés, creme corporal" },
+  cat9:  { emoji: "😂", nome: "Humor", sugestoes: "Presentes engraçados ou personalizados" },
+  cat10: { emoji: "💌", nome: "Afetivo", sugestoes: "Cartinha, fotografia, lembrança personalizada" }
+};
+// Aceita tanto os identificadores cat1...cat10 quanto números 1...10
+// devolvidos pela função do Supabase.
+function resolverCategoria(id) {
+  if (CATEGORIAS[id]) return CATEGORIAS[id];
+  const numero = String(id ?? "").match(/(?:cat)?(10|[1-9])/i);
+  if (numero && CATEGORIAS["cat" + numero[1]]) return CATEGORIAS["cat" + numero[1]];
+  const nome = String(id ?? "").trim().toLocaleLowerCase("pt-BR");
+  return Object.values(CATEGORIAS).find(c => c.nome.toLocaleLowerCase("pt-BR") === nome) || null;
 };
 const NOME_MAX = 40;
 
@@ -180,8 +189,9 @@ async function sortearRemoto(nome) {
   const r = await resp.json();
   if (r.status === "esgotado") return { tipo: "esgotado" };
   if (r.status === "nome_invalido") throw new Error("nome_invalido");
-  if ((r.status === "sorteado" || r.status === "existente") && CATEGORIAS[r.categoria] && typeof r.nome === "string")
-    return { tipo: "categoria", nome: r.nome, categoria: CATEGORIAS[r.categoria], jaExistia: r.status === "existente" };
+  const categoria = resolverCategoria(r.categoria);
+  if ((r.status === "sorteado" || r.status === "existente") && categoria && typeof r.nome === "string")
+    return { tipo: "categoria", nome: r.nome, categoria, jaExistia: r.status === "existente" };
   throw new Error("falha");
 }
 // Modo teste: guarda no navegador. NÃO impede repetição entre pessoas/aparelhos.
