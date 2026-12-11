@@ -359,10 +359,13 @@ $("form").addEventListener("submit", async e => {
   const v = validarNome($("nome").value);
   if (!v.ok) return erro(v.erro);
   erro("");
+  if (!modoRemoto) {
+    return erro("O sorteio oficial ainda está sendo configurado. Aguarde a liberação para garantir que nenhuma categoria se repita.");
+  }
   const btn = $("go");
   btn.disabled = true; btn.textContent = "Sorteando…";
   try {
-    const r = modoRemoto ? await sortearRemoto(v.nome) : sortearLocal(v.nome);
+    const r = await sortearRemoto(v.nome);
     if (r.tipo === "esgotado") return mostrar("fim");
     atual = r;
     $("pre").textContent = r.nome + ", sua categoria é";
