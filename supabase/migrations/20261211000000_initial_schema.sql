@@ -2,6 +2,8 @@
 -- Compatível com Supabase / Lovable Cloud (Postgres + Auth + Storage).
 -- Execute no SQL Editor do projeto conectado. Não coloque chaves secretas neste arquivo.
 
+begin;
+
 create extension if not exists pgcrypto;
 
 create table if not exists public.members (
@@ -280,3 +282,5 @@ using (
     or public.is_admin()
   )
 );
+
+commit;
