@@ -191,8 +191,11 @@ select id,
        case when is_anonymous then null::uuid else created_by end as display_author_id,
        body, is_anonymous, paper_color, sticker, pos_x, pos_y, rotation,
        created_at, updated_at
-from public.mural_notes\nwhere public.is_member();
+from public.mural_notes
+where public.is_member();
 
+-- Impede leitura direta da tabela-base, que revelaria o autor de recados anônimos.
+revoke select on public.mural_notes from authenticated;
 grant select on public.mural_notes_public to authenticated;
 
 -- ---------------------------------------------------------------------
@@ -212,6 +215,7 @@ drop policy if exists "owners or admins edit photo captions" on public.photos;
 drop policy if exists "owners or admins move photos to trash" on public.photos;
 drop policy if exists "owners or admins restore photos" on public.photos;
 drop policy if exists "members read photos" on public.photos;
+drop policy if exists "owners or admins delete photos" on public.photos;
 
 drop policy if exists "members read active photos" on public.photos;
 create policy "members read active photos" on public.photos
@@ -239,7 +243,51 @@ with check (
   and (deleted_by is null or deleted_by = auth.uid() or public.is_admin())
 );
 
--- A aplicação deve marcar deleted_at = now(), deleted_by = auth.uid().
+-- O banco define o instante da exclusão; o cliente não pode antecipar o prazo.
+create or replace function public.set_photo_trash_metadata()
+returns trigger
+language plpgsql
+security invoker
+set search_path = public, pg_temp
+as $
+begin
+  if old.deleted_at is null and new.deleted_at is not null then
+    new.deleted_at := now();
+    new.deleted_by := auth.uid();
+  elsif old.deleted_at is not null and new.deleted_at is null then
+    if old.deleted_at <= now() - interval '30 days' then
+      raise exception 'O prazo de restauração desta foto expirou.';
+    end if;
+    new.deleted_by := null;
+    new.deletion_reason := null;
+  elsif old.deleted_at is not null and old.deleted_at <= now() - interval '30 days' then
+    raise exception 'Esta foto não pode mais ser alterada após 30 dias na lixeira.';
+  end if;
+  return new;
+end;
+$;
+
+drop trigger if exists photos_trash_metadata on public.photos;
+create trigger photos_trash_metadata
+before update on public.photos
+for each row execute function public.set_photo_trash_metadata();
+
+-- O Storage só entrega arquivos que ainda possuem registro ativo no álbum.
+-- A exclusão física fica reservada à rotina administrativa server-side.
+drop policy if exists "members view memory files" on storage.objects;
+create policy "members view active memory files"
+on storage.objects for select to authenticated
+using (
+  bucket_id = 'memorias'
+  and public.is_member()
+  and exists (
+    select 1 from public.photos p
+    where p.object_path = name and p.deleted_at is null
+  )
+);
+
+drop policy if exists "owners or admins delete memory files" on storage.objects;
+
 -- Esta função lista caminhos vencidos para uma rotina server-side remover os
 -- objetos do bucket privado e, em seguida, os registros. Não apaga arquivos
 -- diretamente do Storage nem expõe service_role ao navegador.
