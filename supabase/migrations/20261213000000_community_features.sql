@@ -206,19 +206,14 @@ alter table public.photos
 create index if not exists photos_trash_idx on public.photos(deleted_at)
 where deleted_at is not null;
 
--- Removemos a política antiga de exclusão física via cliente.
-drop policy if exists "owners or admins delete photos" on public.photos;
-
+-- Removemos políticas antigas que permitiam leitura ampla, exclusão física
+-- ou atualização sem respeitar a janela de restauração.
+drop policy if exists "owners or admins edit photo captions" on public.photos;
 drop policy if exists "owners or admins move photos to trash" on public.photos;
-create policy "owners or admins move photos to trash" on public.photos
-for update to authenticated
-using (uploaded_by = auth.uid() or public.is_admin())
-with check (
-  (uploaded_by = auth.uid() or public.is_admin())
-  and (deleted_by is null or deleted_by = auth.uid() or public.is_admin())
-);
+drop policy if exists "owners or admins restore photos" on public.photos;
+drop policy if exists "members read photos" on public.photos;
 
-drop policy if exists "members read photos" on public.photos;\ndrop policy if exists "members read active photos" on public.photos;
+drop policy if exists "members read active photos" on public.photos;
 create policy "members read active photos" on public.photos
 for select to authenticated using (public.is_member() and deleted_at is null);
 
@@ -229,19 +224,19 @@ for select to authenticated using (
   and (uploaded_by = auth.uid() or public.is_admin())
 );
 
--- Recuperação: autora ou administradora pode restaurar dentro do prazo.
--- A interface deve validar o limite de 30 dias; a política também o impõe.
-drop policy if exists "owners or admins restore photos" on public.photos;
-create policy "owners or admins restore photos" on public.photos
+-- Uma única política de atualização impede que políticas permissivas antigas
+-- sejam combinadas para contornar o prazo de 30 dias.
+drop policy if exists "owners or admins update photos within trash window" on public.photos;
+create policy "owners or admins update photos within trash window" on public.photos
 for update to authenticated
 using (
-  deleted_at is not null
-  and deleted_at > now() - interval '30 days'
-  and (uploaded_by = auth.uid() or public.is_admin())
+  (uploaded_by = auth.uid() or public.is_admin())
+  and (deleted_at is null or deleted_at > now() - interval '30 days')
 )
 with check (
   (uploaded_by = auth.uid() or public.is_admin())
-  and deleted_at is null
+  and (deleted_at is null or deleted_at > now() - interval '30 days')
+  and (deleted_by is null or deleted_by = auth.uid() or public.is_admin())
 );
 
 -- A aplicação deve marcar deleted_at = now(), deleted_by = auth.uid().
