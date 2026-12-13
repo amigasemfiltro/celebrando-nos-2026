@@ -249,7 +249,7 @@ returns trigger
 language plpgsql
 security invoker
 set search_path = public, pg_temp
-as $
+as $$
 begin
   if old.deleted_at is null and new.deleted_at is not null then
     new.deleted_at := now();
@@ -270,7 +270,7 @@ begin
   end if;
   return new;
 end;
-$;
+$$;
 
 drop trigger if exists photos_trash_metadata on public.photos;
 create trigger photos_trash_metadata
