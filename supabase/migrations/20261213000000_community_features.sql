@@ -55,7 +55,7 @@ for select to authenticated using (public.is_member());
 drop policy if exists "members create own event expenses" on public.event_expenses;
 create policy "members create own event expenses" on public.event_expenses
 for insert to authenticated with check (
-  public.is_member() and created_by = auth.uid() and paid_by in (select id from public.members)
+  public.is_member() and created_by = auth.uid() and (paid_by = auth.uid() or public.is_admin())
 );
 
 drop policy if exists "creators or admins update event expenses" on public.event_expenses;
@@ -85,7 +85,7 @@ drop policy if exists "members register own expense payments" on public.expense_
 create policy "members register own expense payments" on public.expense_payments
 for insert to authenticated with check (
   public.is_member() and member_id = auth.uid()
-  and exists (select 1 from public.expense_shares s where s.id = share_id)
+  and exists (select 1 from public.expense_shares s where s.id = share_id and s.member_id = auth.uid())
 );
 
 drop policy if exists "owners or admins update expense payments" on public.expense_payments;
@@ -191,7 +191,7 @@ select id,
        case when is_anonymous then null::uuid else created_by end as display_author_id,
        body, is_anonymous, paper_color, sticker, pos_x, pos_y, rotation,
        created_at, updated_at
-from public.mural_notes;
+from public.mural_notes\nwhere public.is_member();
 
 grant select on public.mural_notes_public to authenticated;
 
@@ -218,7 +218,7 @@ with check (
   and (deleted_by is null or deleted_by = auth.uid() or public.is_admin())
 );
 
-drop policy if exists "members read active photos" on public.photos;
+drop policy if exists "members read photos" on public.photos;\ndrop policy if exists "members read active photos" on public.photos;
 create policy "members read active photos" on public.photos
 for select to authenticated using (public.is_member() and deleted_at is null);
 
