@@ -260,8 +260,13 @@ begin
     end if;
     new.deleted_by := null;
     new.deletion_reason := null;
-  elsif old.deleted_at is not null and old.deleted_at <= now() - interval '30 days' then
-    raise exception 'Esta foto não pode mais ser alterada após 30 dias na lixeira.';
+  elsif old.deleted_at is not null and new.deleted_at is not null then
+    -- Impede que alguém altere a data para reiniciar ou prolongar os 30 dias.
+    new.deleted_at := old.deleted_at;
+    new.deleted_by := old.deleted_by;
+    if old.deleted_at <= now() - interval '30 days' then
+      raise exception 'Esta foto não pode mais ser alterada após 30 dias na lixeira.';
+    end if;
   end if;
   return new;
 end;
