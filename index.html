@@ -454,5 +454,85 @@ document.querySelectorAll("[data-voltar]").forEach(b => b.addEventListener("clic
   atual = null; $("nome").value = ""; erro(""); mostrar("form"); $("nome").focus();
 }));
 </script>
+
+<style>
+#asf-recovery-panel{position:fixed;inset:0;z-index:9999;display:none;place-items:center;padding:20px;background:rgba(20,16,20,.82);font-family:system-ui,sans-serif}
+#asf-recovery-panel[aria-hidden="false"]{display:grid}
+#asf-recovery-panel .asf-recovery-card{width:min(100%,440px);background:#fff8ed;color:#191919;padding:28px 24px;border:3px solid #191919;box-shadow:8px 8px 0 #c9e23c;transform:rotate(-1deg)}
+#asf-recovery-panel h2{margin:0 0 10px;font:2rem/1.05 system-ui,sans-serif;color:#d72d91}
+#asf-recovery-panel p{font:1rem/1.5 system-ui,sans-serif}
+#asf-recovery-panel label{display:block;margin:18px 0 6px;font:700 .95rem system-ui,sans-serif;color:#191919}
+#asf-recovery-panel input{display:block;width:100%;margin:0;padding:12px;border:2px solid #191919;background:white;font:1rem system-ui,sans-serif}
+#asf-recovery-panel button{width:100%;margin-top:18px;padding:13px;border:2px solid #191919;background:#191919;color:white;font:700 1rem system-ui,sans-serif;cursor:pointer}
+#asf-recovery-message{min-height:1.5em;font-weight:700}
+</style>
+<section id="asf-recovery-panel" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="asf-recovery-title">
+  <div class="asf-recovery-card">
+    <h2 id="asf-recovery-title">Crie sua nova senha 💗</h2>
+    <p>Você está no espaço AS SEM FILTRO. Escolha uma senha nova para acessar sua conta.</p>
+    <form id="asf-recovery-form">
+      <label for="asf-new-password">Nova senha</label>
+      <input id="asf-new-password" type="password" autocomplete="new-password" minlength="8" required placeholder="Pelo menos 8 caracteres">
+      <label for="asf-confirm-password">Confirme a nova senha</label>
+      <input id="asf-confirm-password" type="password" autocomplete="new-password" minlength="8" required placeholder="Digite novamente">
+      <button id="asf-recovery-submit" type="submit">Salvar nova senha</button>
+    </form>
+    <p id="asf-recovery-message" role="status" aria-live="polite"></p>
+  </div>
+</section>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+(() => {
+  const SUPABASE_URL = "https://eohogdklouegwskjzegs.supabase.co";
+  const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_621R0rpjydw9Z0WRSSXi4Q_NeAgAICd";
+  const hash = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+  const query = new URLSearchParams(window.location.search);
+  const isRecovery = hash.get("type") === "recovery" || query.get("type") === "recovery";
+  if (!isRecovery) return;
+  const panel = document.getElementById("asf-recovery-panel");
+  const form = document.getElementById("asf-recovery-form");
+  const message = document.getElementById("asf-recovery-message");
+  const submit = document.getElementById("asf-recovery-submit");
+  panel.setAttribute("aria-hidden", "false");
+  if (!window.supabase || !window.supabase.createClient) {
+    message.textContent = "Não foi possível carregar a conexão. Atualize a página e tente novamente.";
+    return;
+  }
+  const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+  client.auth.onAuthStateChange((event) => {
+    if (event === "PASSWORD_RECOVERY") {
+      message.textContent = "Link validado. Você já pode cadastrar sua nova senha.";
+    }
+  });
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const password = document.getElementById("asf-new-password").value;
+    const confirmation = document.getElementById("asf-confirm-password").value;
+    if (password.length < 8) {
+      message.textContent = "A senha precisa ter pelo menos 8 caracteres.";
+      return;
+    }
+    if (password !== confirmation) {
+      message.textContent = "As senhas não conferem. Digite novamente.";
+      return;
+    }
+    submit.disabled = true;
+    submit.textContent = "Salvando...";
+    message.textContent = "";
+    const { error } = await client.auth.updateUser({ password });
+    submit.disabled = false;
+    submit.textContent = "Salvar nova senha";
+    if (error) {
+      message.textContent = "Não foi possível atualizar a senha: " + error.message;
+      return;
+    }
+    message.textContent = "Senha atualizada! Você já pode entrar no AS SEM FILTRO.";
+    form.hidden = true;
+    history.replaceState(null, document.title, window.location.pathname + window.location.search);
+  });
+})();
+</script>
+
+
 </body>
 </html>
