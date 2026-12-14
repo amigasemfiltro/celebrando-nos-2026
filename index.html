@@ -493,19 +493,32 @@ document.querySelectorAll("[data-voltar]").forEach(b => b.addEventListener("clic
   const form = document.getElementById("asf-recovery-form");
   const message = document.getElementById("asf-recovery-message");
   const submit = document.getElementById("asf-recovery-submit");
+  submit.disabled = true;
   panel.setAttribute("aria-hidden", "false");
   if (!window.supabase || !window.supabase.createClient) {
     message.textContent = "Não foi possível carregar a conexão. Atualize a página e tente novamente.";
     return;
   }
   const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+  let recoveryReady = false;
+  const enableRecovery = () => {
+    recoveryReady = true;
+    submit.disabled = false;
+    message.textContent = "Link validado. Você já pode cadastrar sua nova senha.";
+  };
   client.auth.onAuthStateChange((event) => {
-    if (event === "PASSWORD_RECOVERY") {
-      message.textContent = "Link validado. Você já pode cadastrar sua nova senha.";
-    }
+    if (event === "PASSWORD_RECOVERY") enableRecovery();
+  });
+  client.auth.getSession().then(({ data, error }) => {
+    if (data && data.session) enableRecovery();
+    else if (error) message.textContent = "Não foi possível validar o link. Solicite um novo e-mail de recuperação.";
   });
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
+    if (!recoveryReady) {
+      message.textContent = "Aguarde a validação do link enviado por e-mail.";
+      return;
+    }
     const password = document.getElementById("asf-new-password").value;
     const confirmation = document.getElementById("asf-confirm-password").value;
     if (password.length < 8) {
