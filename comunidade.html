@@ -4,7 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#f52c99">
-<title>Celebrando Nós — Nosso cantinho</title>
+<title>AS SEM FILTRO — Nosso cantinho</title>
+<!-- Oculta a página antes de qualquer conteúdo ser pintado. O auth-guard só libera após validar a sessão e o cadastro no Supabase. -->
+<style>html.auth-pending body{visibility:hidden}</style>
+<script>document.documentElement.classList.add("auth-pending")</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Caveat+Brush&family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -55,13 +58,13 @@ footer{text-align:center;padding:0 0 38px;font:1.7rem "Caveat Brush";color:var(-
 </article>
 <article class="panel wide" id="como">
 <span class="tag">Próxima etapa técnica</span><h2>🔐 Nosso espaço privado</h2>
-<p>Esta primeira etapa prepara a identidade e a organização visual. Para que todas vejam as mesmas fotos e atualizações em seus celulares, a próxima etapa é conectar autenticação, banco de dados e armazenamento privado.</p>
+<p>Esta página contém somente a estrutura visual e exemplos ilustrativos. O login não torna arquivos do GitHub privados: fotos, mensagens, encontros e dados reais só devem ser exibidos depois de carregados do Supabase, com políticas de acesso (RLS) e Storage privado.</p>
 <div class="features">
 <div class="feature"><b>👭 Acesso das amigas</b><span>Entrada apenas para participantes autorizadas.</span></div>
 <div class="feature"><b>☁️ Memórias compartilhadas</b><span>Fotos guardadas em nuvem, sem depender do navegador de cada celular.</span></div>
 <div class="feature"><b>🛡️ Controle e privacidade</b><span>Permissões para visualizar, enviar e excluir conteúdos.</span></div>
 </div>
-<p style="margin:18px 0 0"><span class="status">Estrutura visual criada · conexão privada ainda não configurada</span></p>
+<p style="margin:18px 0 0"><span class="status">Prévia visual · conteúdo real ainda não conectado</span></p>
 </article>
 </section>
 </main>
