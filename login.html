@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f52c99">
+<title>Entrar · AS SEM FILTRO</title>
+<style>
+:root{--pink:#f52c99;--lime:#d4e83d;--paper:#f6f1e7;--ink:#191919}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:22px;background:var(--pink);color:var(--ink);font-family:system-ui,sans-serif}
+main{width:min(100%,440px);background:var(--paper);border:3px solid var(--ink);padding:30px 26px;box-shadow:9px 9px 0 var(--ink);transform:rotate(-.5deg)}
+.kicker{font-weight:900;text-transform:uppercase;letter-spacing:.12em;font-size:.75rem}
+h1{font-size:clamp(2.3rem,9vw,3.6rem);line-height:.95;letter-spacing:-.06em;margin:12px 0}h1 span{color:#d72d91}
+p{line-height:1.55}label{display:block;font-weight:800;margin:17px 0 6px}input{width:100%;padding:13px;border:2px solid var(--ink);background:white;font:inherit;border-radius:3px}
+button{width:100%;margin-top:18px;padding:13px;border:2px solid var(--ink);background:var(--ink);color:white;font:800 1rem system-ui;cursor:pointer}button:disabled{opacity:.6;cursor:wait}
+.links{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:16px}.links a{color:var(--ink);font-weight:800}.message{min-height:1.5em;font-weight:700;margin-top:14px}.small{font-size:.85rem;color:#615a54}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+<main>
+<div class="kicker">Seis mulheres · mil histórias · zero filtro</div>
+<h1>AS SEM <span>FILTRO</span> 💗</h1>
+<p>Entre no nosso cantinho de memórias e encontros.</p>
+<form id="login-form">
+<label for="email">Seu e-mail</label><input id="email" type="email" autocomplete="username" required>
+<label for="password">Sua senha</label><input id="password" type="password" autocomplete="current-password" required>
+<button id="submit" type="submit">Entrar na comunidade</button>
+</form>
+<div class="links"><a href="#" id="forgot">Esqueci minha senha</a><a href="index.html">Voltar ao início</a></div>
+<p class="message" id="message" role="status" aria-live="polite"></p>
+<p class="small">Acesso exclusivo às participantes autorizadas. Não há cadastro público.</p>
+</main>
+<script>
+(() => {
+ const SUPABASE_URL="https://eohogdklouegwskjzegs.supabase.co";
+ const SUPABASE_KEY="sb_publishable_621R0rpjydwZ0WRSSXi4Q_NeAgAICd";
+ const REDIRECT=new URL("comunidade.html",window.location.href).href;
+ const client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+ const form=document.getElementById("login-form"),button=document.getElementById("submit"),message=document.getElementById("message");
+ form.addEventListener("submit",async e=>{
+  e.preventDefault();button.disabled=true;button.textContent="Verificando...";message.textContent="";
+  const email=document.getElementById("email").value.trim();
+  const password=document.getElementById("password").value;
+  const {data,error}=await client.auth.signInWithPassword({email,password});
+  if(error){message.textContent="Não foi possível entrar. Confira o e-mail e a senha.";button.disabled=false;button.textContent="Entrar na comunidade";return;}
+  const {data:profile,error:profileError}=await client.from("members").select("id,display_name,role").eq("id",data.user.id).maybeSingle();
+  if(profileError||!profile||!["admin","member"].includes(profile.role)){
+   await client.auth.signOut();message.textContent="Este e-mail ainda não está autorizado na comunidade. Peça ajuda à administradora.";
+   button.disabled=false;button.textContent="Entrar na comunidade";return;
+  }
+  window.location.replace(REDIRECT);
+ });
+ document.getElementById("forgot").addEventListener("click",async e=>{
+  e.preventDefault();const email=document.getElementById("email").value.trim();
+  if(!email){message.textContent="Digite seu e-mail acima para receber o link de recuperação.";return;}
+  message.textContent="Enviando solicitação...";
+  const {error}=await client.auth.resetPasswordForEmail(email,{redirectTo:new URL("index.html",window.location.href).href});
+  message.textContent=error?"Não foi possível enviar agora. Tente novamente mais tarde.":"Se o e-mail estiver cadastrado, você receberá um link para criar uma nova senha.";
+ });
+ client.auth.getSession().then(async({data})=>{
+  if(!data.session)return;
+  const {data:profile}=await client.from("members").select("id,role").eq("id",data.session.user.id).maybeSingle();
+  if(profile&&["admin","member"].includes(profile.role))window.location.replace(REDIRECT);
+  else await client.auth.signOut();
+ });
+})();
+</script>
+</body>
+</html>
