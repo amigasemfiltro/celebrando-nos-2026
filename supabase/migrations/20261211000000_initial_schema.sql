@@ -18,8 +18,8 @@ returns boolean
 language sql
 stable
 security definer
-set search_path = public
-as $$
+set search_path = public, pg_temp
+as $
   select exists (
     select 1 from public.members
     where id = auth.uid()
@@ -31,8 +31,8 @@ returns boolean
 language sql
 stable
 security definer
-set search_path = public
-as $$
+set search_path = public, pg_temp
+as $
   select exists (
     select 1 from public.members
     where id = auth.uid() and role = 'admin'
@@ -112,10 +112,10 @@ create policy "members can see own record or admins see all"
 on public.members for select to authenticated
 using (id = auth.uid() or public.is_admin());
 
+-- Não conceder CRUD amplo de membros via RLS: isso permitiria alterar o campo role
+-- diretamente pela API. Inclusões e mudanças de função serão feitas por fluxo
+-- administrativo controlado (SQL confiável ou RPC restrita).
 drop policy if exists "admins manage members" on public.members;
-create policy "admins manage members"
-on public.members for all to authenticated
-using (public.is_admin()) with check (public.is_admin());
 
 drop policy if exists "members read events" on public.events;
 create policy "members read events"
@@ -156,6 +156,26 @@ drop policy if exists "members remove own response or admins manage" on public.e
 create policy "members remove own response or admins manage"
 on public.event_participants for delete to authenticated
 using (member_id = auth.uid() or public.is_admin());
+
+create or replace function public.prevent_participant_identity_change()
+returns trigger
+language plpgsql
+security invoker
+set search_path = public, pg_temp
+as $
+begin
+  if new.event_id is distinct from old.event_id
+     or new.member_id is distinct from old.member_id then
+    raise exception 'Não é permitido alterar o evento ou o membro de uma resposta.';
+  end if;
+  return new;
+end;
+$;
+
+drop trigger if exists event_participants_identity_guard on public.event_participants;
+create trigger event_participants_identity_guard
+before update on public.event_participants
+for each row execute function public.prevent_participant_identity_change();
 
 drop policy if exists "members read polls" on public.event_polls;
 create policy "members read polls"
@@ -252,6 +272,27 @@ drop policy if exists "owners or admins delete photos" on public.photos;
 create policy "owners or admins delete photos"
 on public.photos for delete to authenticated
 using (uploaded_by = auth.uid() or public.is_admin());
+
+create or replace function public.prevent_photo_identity_change()
+returns trigger
+language plpgsql
+security invoker
+set search_path = public, pg_temp
+as $
+begin
+  if new.id is distinct from old.id
+     or new.object_path is distinct from old.object_path
+     or new.uploaded_by is distinct from old.uploaded_by then
+    raise exception 'Não é permitido alterar a identidade, o arquivo ou o autor da foto.';
+  end if;
+  return new;
+end;
+$;
+
+drop trigger if exists photos_identity_guard on public.photos;
+create trigger photos_identity_guard
+before update on public.photos
+for each row execute function public.prevent_photo_identity_change();
 
 -- Bucket privado: arquivos nunca ficam públicos por URL aberta.
 insert into storage.buckets (id, name, public)
