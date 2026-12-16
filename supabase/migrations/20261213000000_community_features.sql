@@ -90,8 +90,18 @@ for insert to authenticated with check (
 
 drop policy if exists "owners or admins update expense payments" on public.expense_payments;
 create policy "owners or admins update expense payments" on public.expense_payments
-for update to authenticated using (member_id = auth.uid() or public.is_admin())
-with check (member_id = auth.uid() or public.is_admin());
+for update to authenticated
+using (member_id = auth.uid() or public.is_admin())
+with check (
+  public.is_admin()
+  or (
+    member_id = auth.uid()
+    and exists (
+      select 1 from public.expense_shares s
+      where s.id = share_id and s.member_id = auth.uid()
+    )
+  )
+);
 
 drop policy if exists "owners or admins delete expense payments" on public.expense_payments;
 create policy "owners or admins delete expense payments" on public.expense_payments
@@ -186,7 +196,9 @@ create policy "owners or admins remove mural reactions" on public.mural_reaction
 for delete to authenticated using (member_id = auth.uid() or public.is_admin());
 
 -- Visão para a interface: recados anônimos não revelam o autor no resultado exibido.
-create or replace view public.mural_notes_public as
+create or replace view public.mural_notes_public
+with (security_barrier = true)
+as
 select id,
        case when is_anonymous then null::uuid else created_by end as display_author_id,
        body, is_anonymous, paper_color, sticker, pos_x, pos_y, rotation,
@@ -195,7 +207,7 @@ from public.mural_notes
 where public.is_member();
 
 -- Impede leitura direta da tabela-base, que revelaria o autor de recados anônimos.
-revoke select on public.mural_notes from authenticated;
+revoke select on public.mural_notes from public, anon, authenticated;
 grant select on public.mural_notes_public to authenticated;
 
 -- ---------------------------------------------------------------------
