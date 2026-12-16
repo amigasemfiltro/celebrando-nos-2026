@@ -19,7 +19,7 @@ language sql
 stable
 security definer
 set search_path = public, pg_temp
-as $
+as $$
   select exists (
     select 1 from public.members
     where id = auth.uid()
@@ -32,7 +32,7 @@ language sql
 stable
 security definer
 set search_path = public, pg_temp
-as $
+as $$
   select exists (
     select 1 from public.members
     where id = auth.uid() and role = 'admin'
@@ -162,7 +162,7 @@ returns trigger
 language plpgsql
 security invoker
 set search_path = public, pg_temp
-as $
+as $$
 begin
   if new.event_id is distinct from old.event_id
      or new.member_id is distinct from old.member_id then
@@ -278,7 +278,7 @@ returns trigger
 language plpgsql
 security invoker
 set search_path = public, pg_temp
-as $
+as $$
 begin
   if new.id is distinct from old.id
      or new.object_path is distinct from old.object_path
