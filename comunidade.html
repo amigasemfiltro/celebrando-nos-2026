@@ -286,7 +286,8 @@ footer{text-align:center;padding:0 0 38px;font:1.7rem "Caveat Brush";color:var(-
       description: $("event-description").value.trim() || null,
       starts_at: localDateTime(date,time).toISOString(),
       location: $("event-location").value.trim() || null,
-      address: $("event-address").value.trim() || null
+      address: $("event-address").value.trim() || null,
+      updated_at: new Date().toISOString()
     };
     $("save-event").disabled = true;
     formMessage.textContent = "Salvando...";
