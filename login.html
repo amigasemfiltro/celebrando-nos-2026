@@ -55,7 +55,7 @@ button{width:100%;margin-top:18px;padding:13px;border:2px solid var(--ink);backg
   e.preventDefault();const email=document.getElementById("email").value.trim();
   if(!email){message.textContent="Digite seu e-mail acima para receber o link de recuperação.";return;}
   message.textContent="Enviando solicitação...";
-  const {error}=await client.auth.resetPasswordForEmail(email,{redirectTo:new URL("reset-password.html",window.location.href).href});
+  const {error}=await client.auth.resetPasswordForEmail(email,{redirectTo:"https://amigasemfiltro.github.io/celebrando-nos-2026/reset-password.html"});
   message.textContent=error?"Não foi possível enviar agora. Tente novamente mais tarde.":"Se o e-mail estiver cadastrado, você receberá um link para criar uma nova senha.";
  });
  client.auth.getSession().then(async({data})=>{
